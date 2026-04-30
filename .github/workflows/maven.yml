@@ -1,0 +1,42 @@
+name: CI/CD Automation - Bank System
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    # 1. Cấu hình Matrix Strategy chạy trên 3 hệ điều hành
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    
+    # 2. Gọi biến matrix.os vào đây
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    # Yêu cầu 3: Chạy pha verify để kích hoạt JaCoCo rule
+    - name: Run Maven Verify and Check Coverage
+      run: mvn clean verify checkstyle:check
+
+    # Yêu cầu 4: Trích xuất báo cáo HTML
+    - name: Upload JaCoCo Coverage Report
+      uses: actions/upload-artifact@v4
+      if: always() # BẮT BUỘC CÓ: Vẫn upload báo cáo ngay cả khi Build Fail do thiếu coverage
+      with:
+        name: JaCoCo-Coverage-Report-${{ matrix.os }}
+        path: target/site/jacoco/
+        retention-days: 7
